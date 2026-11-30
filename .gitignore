@@ -1,0 +1,24 @@
+# Environment & secret files (never commit real keys)
+.env
+.env.*
+!.env.example
+android-app/local.properties
+google-services.json
+android-app/app/google-services.json
+*.jks
+*.keystore
+
+# Build outputs & local runtime data
+backend/target/
+backend/data/
+android-app/.gradle/
+android-app/**/build/
+android-app/.idea/
+*.apk
+*.aab
+*.iml
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+

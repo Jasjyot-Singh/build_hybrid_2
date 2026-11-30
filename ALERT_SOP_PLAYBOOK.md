@@ -1,0 +1,18 @@
+# Mitra / Smriti AI — Alert Standard Operating Procedures (SOP Playbook)
+
+Every safety, emotional, medical, hardware, and wandering event in **Mitra AI** is categorized into one of **7 defined SOP Alert Types**. These SOP definitions are served live from `GET /api/v1/sops` and enforced identically across the Spring Boot backend, Android Foreground Voice Agent, Caregiver Console, and ESP32 Hardware Pendant.
+
+---
+
+## SOP Alert Matrix
+
+| SOP Code | Trigger Condition | AI Action (Voice & Model) | App & Hardware Action | Escalation Rule |
+| :--- | :--- | :--- | :--- | :--- |
+| **`SOP_01_FALL_IMPACT`** | Accelerometer > 3.5G + Gyroscope spike from ESP32 Pendant OR Phone Sensors | Immediately asks a gentle wellbeing check-in: *"Have you fallen, Dadaji? Are you okay?"* and listens for `"no"`, `"hurt"`, `"gir gaya"`, or silence. | Opens SOS Alert screen with 15s countdown. Keeps **only a single Cancel / Stop button** once active. Flashes Red LED (`0xFF04`). | If negative response OR zero response in 15s -> Fires `FALL_SOS` + 90 dB Siren + notifies 1st In-Home then 2nd Remote Caregiver with GPS. |
+| **`SOP_02_VOICE_DISTRESS_SOS`** | Spoken panic/distress detected (`"help"`, `"bachao"`, `"scared"`, elevated agitation/tremor) | Validates emotion calmly at 0.85x speed / 0.90x pitch and asks whether help is needed. | Switches to SOS Alert view. When SOS is active, removes all clutter and shows only one **STOP SOS** button. | Escalates immediately to `VOICE_DISTRESS_SOS` alert if distress persists or elder confirms help needed. |
+| **`SOP_03_ROAD_PANIC_SAFE_RETURN`** | Camera/GPS detects elder on a road with traffic OR panicked outside Safe Zone | **Phase 1:** Calms elder softly and guides them off the road onto the safe footpath first.<br>**Phase 2:** Starts turn-by-turn home landmark navigation by voice. | Automatically activates the background **Safe Return Co-Pilot** (no separate nav tab needed), displays Google Maps turn-by-turn Home route & Next Direction banner. | Sends `ROAD_PANIC_SAFE_RETURN` warning with live GPS to Primary + Remote Caretakers. |
+| **`SOP_04_GEOFENCE_BREACH`** | Patient GPS distance from Home geofence center exceeds `wanderingRadiusMeters` | Gently announces orientation cue without causing panic and begins landmark walk-home guidance. | Activates Safe Return Google Maps banner + Caregiver Geofence Tier 2 notification. | Continues step-by-step check-ins every landmark until GPS returns inside Home Safe Zone. |
+| **`SOP_05_SHARP_OR_HAZARD_PROXIMITY`** | Real-time Vision AI detects sharp object (knife, scissors), stairs, or balcony edge | Issues urgent yet calm warning naming the specific object/hazard and asks elder to step back safely. | Draws high-contrast bounding box + warning badge over the `Who's This` live camera feed; sounds Amber/Red warning pulse. | If elder remains unresponsive for 10s near danger, escalates as `CRITICAL` caregiver alert. |
+| **`SOP_06_BLE_PHONE_SEPARATION`** | Pendant BLE RSSI < `-85 dBm` or unexpected GATT disconnect while away from charger | Pendant/App speaks immediate reminder: *"Dadaji, you left your phone behind, please pick it up."* | Sounds localized chime (`CHAR_LED_CONTROL` + chime) and displays Tier 1 separation banner. | Raises `TIER1_PHONE_SEPARATION` alert to 1st In-Home Caregiver for physical retrieval. |
+| **`SOP_07_CRITICAL_MED_SAFETY`** | Wrong timing slot, duplicate dose, unrecognized pill strip, overdose risk, or 3x routine snooze | Uses AI Clinical Safety Knowledge + Prescription schedule to explain exact safe tablet count & why wrong pill is blocked. | Blocks verification log, announces safety warning aloud, and writes clinical summary card. | Sends `MED_SAFETY_BLOCK` or `SNOOZED_CRITICAL_MED` alert to Caretakers and Care Physician. |
+

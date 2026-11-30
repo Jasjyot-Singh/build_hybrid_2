@@ -1,0 +1,31 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: mitra-hybrid-backend
+  datasource:
+    url: jdbc:h2:file:${MITRA_DB_PATH:./data/mitra_db};AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+logging:
+  level:
+    com.mitraai: INFO
+
+# Optional Gemini Developer API key (set GEMINI_API_KEY env var; never commit real keys)
+gemini:
+  api:
+    key: ${GEMINI_API_KEY:}

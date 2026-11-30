@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Mitra (Smriti) AI</string>
+    <string name="accessibility_service_description">Lets Mitra AI read on-screen text aloud and tap buttons on your phone by voice with Gemini Nano on-device processing.</string>
+</resources>
+

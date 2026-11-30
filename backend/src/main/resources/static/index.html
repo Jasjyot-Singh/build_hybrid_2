@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mitra (Smriti) AI — Caregiver Super-App</title>
+  <style>
+    :root {
+      --bg: #0b1324; --card: #162238; --elevated: #1e2d4a; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --teal: #14b8a6; --amber: #f59e0b; --red: #ef4444; --green: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(20,184,166,0.18); color: var(--teal); border: 1px solid var(--teal); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab { padding: 9px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px; }
+    .tab.active { background: var(--teal); color: #042f2e; border-color: var(--teal); font-weight: 800; }
+    .panel { display: none; }
+    .panel.active { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    h2 { margin: 0 0 10px 0; font-size: 16px; color: var(--teal); }
+    .kpi { font-size: 22px; font-weight: 800; margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    input, textarea, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 4px; margin-bottom: 8px; }
+    button { background: var(--teal); color: #042f2e; font-weight: 700; border: none; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+    button.danger { background: var(--red); color: white; }
+    button.secondary { background: var(--elevated); color: var(--text); border: 1px solid var(--border); }
+    .list-item { padding: 9px 11px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); margin-bottom: 8px; font-size: 13px; }
+    .alert-crit { border-color: var(--red); background: rgba(239,68,68,0.15); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 style="margin:0;font-size:22px;">Mitra / Smriti (स्मृति) AI — Caregiver &amp; Clinician Super-App</h1>
+      <div class="muted">Real-Time Hybrid AI Command Center • Patient: Dadaji (pat_dadaji_01)</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="wsBadge" class="badge">Connecting WS...</span>
+      <span id="cloudKeyBadge" class="badge">Cloud AI: Checking...</span>
+      <span id="chromeAiBadge" class="badge">Checking Chrome Gemini Nano...</span>
+      <button onclick="loadAll()">Refresh All</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('command', this)">C2: Live Command</button>
+    <button class="tab" onclick="switchTab('family', this)">C3: Family &amp; Memory Weaver</button>
+    <button class="tab" onclick="switchTab('meds', this)">C4: Meds &amp; Routines</button>
+    <button class="tab" onclick="switchTab('geo', this)">C5: Geofence &amp; Landmarks</button>
+    <button class="tab" onclick="switchTab('digest', this)">C6–C7: Digest &amp; Voice Notes</button>
+    <button class="tab" onclick="switchTab('guardrails', this)">C8: AI Guardrails</button>
+  </div>
+
+  <!-- TAB 1: C2 LIVE COMMAND CENTER -->
+  <div id="tab-command" class="panel active">
+    <div class="card">
+      <h2>Live Patient Status &amp; Pendant Hardware</h2>
+      <div class="kpi" id="liveRoom">Loading...</div>
+      <div class="muted" id="liveMeta">-</div>
+      <div class="muted" id="livePendant" style="margin-top:4px;">-</div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button class="danger" onclick="triggerRemoteSos()">Trigger Remote 85 dB SOS</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Live Alerts &amp; Escalations</h2>
+      <div id="alertsList"></div>
+    </div>
+    <div class="card">
+      <h2>On-Device Privacy Firewall Stream</h2>
+      <div id="eventsList"></div>
+    </div>
+    <div class="card">
+      <h2>Hybrid AI Companion (Cloud / Local Fallback)</h2>
+      <div id="cloudAiNotice" class="muted" style="margin-bottom:8px;">Checking GEMINI_API_KEY status...</div>
+      <label>Ask Mitra (e.g., "Where are my glasses?" or "Next routine?")</label>
+      <input id="aiTestQuery" value="Where are my glasses?" />
+      <button onclick="askMitraDemo()">Test Hybrid AI</button>
+      <div id="aiTestReply" class="list-item" style="margin-top:10px;display:none;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: C3 FAMILY & AI MEMORY CARD WEAVER -->
+  <div id="tab-family" class="panel">
+    <div class="card">
+      <h2>AI Memory Card Weaver (Chrome Nano 4 / Cloud)</h2>
+      <label>Memory Title</label>
+      <input id="memTitle" placeholder="e.g., Ganga Evening Walk" />
+      <label>Caregiver Notes</label>
+      <textarea id="memNotes" rows="3" placeholder="e.g., 1988 Rishikesh trip with Priya, drank ginger tea"></textarea>
+      <button onclick="weaveAndPublishMemory()">Draft with AI &amp; Publish</button>
+      <div id="memStatus" class="muted" style="margin-top:6px;"></div>
+      <h2 style="margin-top:16px;">Published Memory Cards</h2>
+      <div id="memoriesList"></div>
+    </div>
+    <div class="card">
+      <h2>Add Verified Family Profile</h2>
+      <label>Full Name</label><input id="famName" placeholder="e.g., Kavita Sharma" />
+      <label>Relationship</label><input id="famRel" placeholder="e.g., Niece" />
+      <label>City</label><input id="famCity" placeholder="e.g., Jaipur" />
+      <label>Whisper Context</label><textarea id="famWhisper" rows="2" placeholder="Warm 1-line intro for Discreet Whisper"></textarea>
+      <button onclick="addFamilyMember()">Save Family Profile</button>
+      <h2 style="margin-top:16px;">Family Face Registry</h2>
+      <div id="familyList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: C4 MEDICATIONS & ROUTINES -->
+  <div id="tab-meds" class="panel">
+    <div class="card">
+      <h2>Add Prescription &amp; OCR Keywords</h2>
+      <label>Medicine Name</label><input id="rxName" placeholder="e.g., Amlodipine" />
+      <label>Dosage</label><input id="rxDose" placeholder="e.g., 5mg" />
+      <label>Timing Slot</label>
+      <select id="rxSlot"><option value="MORNING">MORNING</option><option value="NIGHT">NIGHT</option></select>
+      <label>Meal Instruction</label><input id="rxMeal" placeholder="After breakfast" />
+      <label>OCR Keywords (comma-separated)</label><input id="rxKw" placeholder="AMLODIPINE,AMLONG,5MG" />
+      <button onclick="addPrescription()">Add Prescription</button>
+      <h2 style="margin-top:16px;">Active Prescriptions</h2>
+      <div id="rxList"></div>
+    </div>
+    <div class="card">
+      <h2>Verified Medication Logs</h2>
+      <div id="medLogsList"></div>
+      <h2 style="margin-top:16px;">Daily Routine Schedule</h2>
+      <div id="routinesList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: C5 GEOFENCING & LANDMARKS -->
+  <div id="tab-geo" class="panel">
+    <div class="card">
+      <h2>Add Safe-Return Neighborhood Landmark</h2>
+      <label>Landmark Name</label><input id="lmName" placeholder="e.g., Blue Post Office" />
+      <label>Visual Cue</label><input id="lmCue" placeholder="Blue mailbox outside corner" />
+      <label>Voice Direction Home</label><input id="lmDir" placeholder="Turn left at the Blue Post Office toward the park" />
+      <label>Order From Home (1 = nearest)</label><input id="lmOrder" type="number" value="3" />
+      <button onclick="addLandmark()">Save Landmark</button>
+      <h2 style="margin-top:16px;">Configured Landmarks</h2>
+      <div id="landmarksList"></div>
+    </div>
+    <div class="card">
+      <h2>Add / Update Safe Geofence Zone</h2>
+      <label>Zone Name</label><input id="geoName" value="Evening Walk Safe Zone" />
+      <label>Center Latitude</label><input id="geoLat" type="number" step="0.000001" value="26.846723" />
+      <label>Center Longitude</label><input id="geoLng" type="number" step="0.000001" value="80.946198" />
+      <label>Radius (Meters)</label><input id="geoRad" type="number" value="350" />
+      <button onclick="addGeofence()">Save Geofence Zone</button>
+      <h2 style="margin-top:16px;">Active Geofences</h2>
+      <div id="geofencesList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: C6-C7 DIGEST & VOICE NOTES -->
+  <div id="tab-digest" class="panel">
+    <div class="card">
+      <h2>Clinical &amp; Sundowning Digest</h2>
+      <div class="kpi" id="digestState">-</div>
+      <div id="digestNarrative" class="muted" style="line-height:1.6;">Loading digest...</div>
+      <div id="digestMetrics" style="margin-top:12px;"></div>
+    </div>
+    <div class="card">
+      <h2>Schedule Familiar Caregiver Voice Note</h2>
+      <label>Sender Name</label><input id="vnSender" value="Priya" />
+      <label>Relationship</label><input id="vnRel" value="Daughter" />
+      <label>Scheduled Time</label><input id="vnTime" value="06:00 PM" />
+      <label>Message Text</label><textarea id="vnText" rows="3" placeholder="Papa, I am bringing hot samosas this evening!"></textarea>
+      <button onclick="addVoiceNote()">Schedule Voice Note</button>
+      <h2 style="margin-top:16px;">Scheduled Notes</h2>
+      <div id="voiceNotesList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 6: C8 HYBRID AI GUARDRAILS -->
+  <div id="tab-guardrails" class="panel">
+    <div class="card">
+      <h2>Hybrid AI &amp; Safety Guardrails (Remote Config Mirror)</h2>
+      <label>General Hybrid Inference Mode</label>
+      <select id="cfgMode">
+        <option value="PREFER_ON_DEVICE">PREFER_ON_DEVICE</option>
+        <option value="ONLY_ON_DEVICE">ONLY_ON_DEVICE</option>
+        <option value="ONLY_IN_CLOUD">ONLY_IN_CLOUD</option>
+      </select>
+      <label>Face Confidence Guardrail Threshold (0.50 – 0.99)</label>
+      <input id="cfgFaceThresh" type="number" step="0.01" value="0.85" />
+      <label>Proactive Check-In Interval (Minutes)</label>
+      <input id="cfgProactive" type="number" value="90" />
+      <label>Fall Immobility Timeout (Seconds)</label>
+      <input id="cfgFallSec" type="number" value="15" />
+      <label>Wandering Radius (Meters)</label>
+      <input id="cfgWander" type="number" value="300" />
+      <label><input id="cfgStrict" type="checkbox" checked style="width:auto;margin-right:6px;" /> Force Strict On-Device Privacy (Faces, Distress, PII)</label>
+      <button onclick="saveGuardrails()">Update Guardrails Live</button>
+      <div id="cfgStatus" class="muted" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const PATIENT_ID = 'pat_dadaji_01';
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function checkChromeNano() {
+      const badge = document.getElementById('chromeAiBadge');
+      try {
+        if (window.ai && window.ai.languageModel) {
+          const caps = await window.ai.languageModel.capabilities();
+          badge.textContent = 'Chrome Nano: ' + caps.available;
+          return;
+        }
+      } catch (e) {}
+      badge.textContent = 'Chrome Nano: Cloud Fallback Ready';
+    }
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      return res.json();
+    }
+
+    async function loadAll() {
+      const [health, boot, dig, evts, alts] = await Promise.all([
+        api('/api/v1/health'),
+        api(`/api/v1/patients/${PATIENT_ID}/bootstrap`),
+        api(`/api/v1/patients/${PATIENT_ID}/digest`),
+        api(`/api/v1/patients/${PATIENT_ID}/events/anonymized`),
+        api(`/api/v1/patients/${PATIENT_ID}/alerts`)
+      ]);
+      const keyBadge = document.getElementById('cloudKeyBadge');
+      const notice = document.getElementById('cloudAiNotice');
+      if (health && health.geminiKeyConfigured) {
+        keyBadge.textContent = 'Cloud Gemini: Configured';
+        keyBadge.style.borderColor = 'var(--teal)';
+        keyBadge.style.color = 'var(--teal)';
+        notice.textContent = 'GEMINI_API_KEY configured — cloud Gemini inference enabled.';
+      } else {
+        keyBadge.textContent = 'Cloud Gemini: Key not set';
+        keyBadge.style.borderColor = 'var(--amber)';
+        keyBadge.style.color = 'var(--amber)';
+        notice.textContent = 'Cloud GEMINI_API_KEY not set — dashboard & local grounded fallback remain active.';
+      }
+      const p = boot.patient;
+      document.getElementById('liveRoom').textContent = `${p.currentRoom} (${p.connectivityMode})`;
+      document.getElementById('liveMeta').textContent = `Battery: ${p.batteryPercent}% • GPS: ${p.lastLatitude.toFixed(5)}, ${p.lastLongitude.toFixed(5)} • Wandering: ${p.wandering}`;
+      document.getElementById('livePendant').textContent = `Pendant: ${p.pendantUdid || 'Unpaired'} • BLE RSSI: ${p.bleRssiDbm || -58} dBm • Delegated Trust: ${p.delegatedTrustConfirmed ? 'Verified (' + (p.primaryInHomeCaregiverName || 'In-Home') + ' / ' + (p.secondaryCaregiverName || 'Remote') + ')' : 'Pending'}`;
+
+      document.getElementById('alertsList').innerHTML = alts.length
+        ? alts.slice(0, 8).map(a => `<div class="list-item ${a.severity === 'CRITICAL' ? 'alert-crit' : ''}"><b>${a.alertType}</b> (${a.severity}) ${a.acknowledged ? '[ACK]' : ''}<br/>${a.message}${!a.acknowledged ? `<br/><button class="secondary" style="margin-top:6px;" onclick="ackAlert('${a.id}')">Acknowledge</button>` : ''}</div>`).join('')
+        : '<div class="muted">No active alerts.</div>';
+
+      document.getElementById('eventsList').innerHTML = evts.slice(0, 8)
+        .map(e => `<div class="list-item"><b>${e.intentCategory}</b> • ${e.aiEngineUsed} (${e.latencyMs}ms) • PII: ${e.piiUploaded}<div class="muted">${e.summaryNote || ''}</div></div>`).join('');
+
+      document.getElementById('memoriesList').innerHTML = boot.memoryCards.map(m => `<div class="list-item"><b>${m.title}</b> (${m.createdByAiMode})<div>${m.storyScript}</div></div>`).join('');
+      document.getElementById('familyList').innerHTML = boot.familyMembers.map(f => `<div class="list-item"><b>${f.name}</b> — ${f.relationship} (${f.city || ''})<div class="muted">${f.whisperSummary || ''}</div></div>`).join('');
+      document.getElementById('rxList').innerHTML = boot.prescriptions.map(r => `<div class="list-item"><b>${r.medicineName} ${r.dosage}</b> (${r.timingSlot}) — Keywords: ${r.ocrKeywordsCsv}</div>`).join('');
+      document.getElementById('medLogsList').innerHTML = boot.medicationLogs.length
+        ? boot.medicationLogs.map(m => `<div class="list-item"><b>${m.medicineName}</b> — ${m.verificationType} (${m.aiInferencePath})</div>`).join('')
+        : '<div class="muted">No verified doses yet today.</div>';
+      document.getElementById('routinesList').innerHTML = boot.routineTasks.map(r => `<div class="list-item"><b>${r.scheduledTime} • ${r.title}</b> — ${r.completedToday ? 'COMPLETED' : 'PENDING'}</div>`).join('');
+      document.getElementById('landmarksList').innerHTML = boot.landmarks.map(l => `<div class="list-item"><b>#${l.orderFromHome} ${l.name}</b> (${l.visualCue})<div class="muted">${l.directionHome}</div></div>`).join('');
+      document.getElementById('geofencesList').innerHTML = boot.geofences.map(g => `<div class="list-item"><b>${g.name}</b> — Radius: ${g.radiusMeters}m (${g.centerLat}, ${g.centerLng})</div>`).join('');
+      document.getElementById('voiceNotesList').innerHTML = boot.voiceNotes.map(v => `<div class="list-item"><b>${v.senderName} (${v.senderRelationship})</b> at ${v.scheduledTime}<div>${v.messageText}</div></div>`).join('');
+
+      document.getElementById('digestState').textContent = `${dig.overallCognitiveState} (${dig.medicationAdherencePct}% Meds)`;
+      document.getElementById('digestNarrative').textContent = dig.clinicalNarrative;
+      document.getElementById('digestMetrics').innerHTML = `<div class="list-item">Stability Score: <b>${dig.overallStabilityScore}/10</b> • Peak Window: <b>${dig.peakAgitationWindow}</b><br/>Emotional Imbalances: <b>${dig.emotionalImbalanceEvents}</b> • Forgetting / Repetitions: <b>${dig.repetitiveQueriesCount}</b> • Concerning Questions: <b>${dig.concerningQuestionsCount}</b><br/>On-Device Inferences: <b>${dig.onDeviceInferenceCount}</b> • Cloud Inferences: <b>${dig.cloudInferenceCount}</b> • Sundowning Risk: <b>${dig.sundowningRiskFlag}</b><br/>Steps: <b>${dig.stepsToday}</b> • Hydration: <b>${dig.hydrationGlassesToday}/${dig.hydrationTargetGlasses} glasses</b> • Verified Meds: <b>${dig.verifiedDosesCount}/${dig.totalPrescribedCount}</b></div>`;
+
+      if (boot.guardrailConfig) {
+        document.getElementById('cfgMode').value = boot.guardrailConfig.hybridModeGeneral;
+        document.getElementById('cfgFaceThresh').value = boot.guardrailConfig.faceConfidenceThreshold;
+        document.getElementById('cfgProactive').value = boot.guardrailConfig.proactiveCheckinIntervalMins;
+        document.getElementById('cfgFallSec').value = boot.guardrailConfig.fallImmobilityTimeoutSec;
+        document.getElementById('cfgWander').value = boot.guardrailConfig.wanderingRadiusMeters;
+        document.getElementById('cfgStrict').checked = boot.guardrailConfig.strictPrivacyOnDevice;
+      }
+    }
+
+    async function weaveAndPublishMemory() {
+      const title = document.getElementById('memTitle').value.trim();
+      const notes = document.getElementById('memNotes').value.trim();
+      if (!title || !notes) return;
+      let script = `Dadaji, remember ${title}? ${notes}. Your family cherishes this memory with you.`;
+      let aiMode = 'CLOUD_FALLBACK_WEAVER';
+      try {
+        if (window.mitraFirebaseAiModel) {
+          const res = await window.mitraFirebaseAiModel.generateContent(`Rewrite warmly in 2 simple sentences for Dadaji: ${title} - ${notes}`);
+          script = res.response.text();
+          aiMode = 'FIREBASE_AI_LOGIC_WEB_HYBRID';
+        } else if (window.ai && window.ai.languageModel) {
+          const session = await window.ai.languageModel.create();
+          script = await session.prompt(`Rewrite warmly in 2 simple sentences for Dadaji: ${title} - ${notes}`);
+          aiMode = 'CHROME_GEMINI_NANO_4';
+        }
+      } catch (e) {}
+      await api(`/api/v1/patients/${PATIENT_ID}/memories`, 'POST', { title, storyScript: script, tagsCsv: 'family,weaver', createdByAiMode: aiMode });
+      document.getElementById('memStatus').textContent = `Published via ${aiMode}`;
+      loadAll();
+    }
+
+    async function addFamilyMember() {
+      await api(`/api/v1/patients/${PATIENT_ID}/family`, 'POST', {
+        name: document.getElementById('famName').value,
+        relationship: document.getElementById('famRel').value,
+        city: document.getElementById('famCity').value,
+        whisperSummary: document.getElementById('famWhisper').value
+      });
+      loadAll();
+    }
+
+    async function addPrescription() {
+      await api(`/api/v1/patients/${PATIENT_ID}/prescriptions`, 'POST', {
+        medicineName: document.getElementById('rxName').value,
+        dosage: document.getElementById('rxDose').value,
+        timingSlot: document.getElementById('rxSlot').value,
+        mealInstruction: document.getElementById('rxMeal').value,
+        ocrKeywordsCsv: document.getElementById('rxKw').value,
+        criticalAlertIfMissed: true
+      });
+      loadAll();
+    }
+
+    async function addLandmark() {
+      await api(`/api/v1/patients/${PATIENT_ID}/landmarks`, 'POST', {
+        name: document.getElementById('lmName').value,
+        visualCue: document.getElementById('lmCue').value,
+        directionHome: document.getElementById('lmDir').value,
+        orderFromHome: parseInt(document.getElementById('lmOrder').value || '1', 10),
+        latitude: 26.848, longitude: 80.947
+      });
+      loadAll();
+    }
+
+    async function addGeofence() {
+      await api(`/api/v1/patients/${PATIENT_ID}/geofences`, 'POST', {
+        name: document.getElementById('geoName').value,
+        centerLat: parseFloat(document.getElementById('geoLat').value),
+        centerLng: parseFloat(document.getElementById('geoLng').value),
+        radiusMeters: parseFloat(document.getElementById('geoRad').value)
+      });
+      loadAll();
+    }
+
+    async function addVoiceNote() {
+      await api(`/api/v1/patients/${PATIENT_ID}/voice-notes`, 'POST', {
+        senderName: document.getElementById('vnSender').value,
+        senderRelationship: document.getElementById('vnRel').value,
+        scheduledTime: document.getElementById('vnTime').value,
+        messageText: document.getElementById('vnText').value
+      });
+      loadAll();
+    }
+
+    async function saveGuardrails() {
+      await api(`/api/v1/patients/${PATIENT_ID}/config`, 'PUT', {
+        hybridModeGeneral: document.getElementById('cfgMode').value,
+        strictPrivacyOnDevice: document.getElementById('cfgStrict').checked,
+        faceConfidenceThreshold: parseFloat(document.getElementById('cfgFaceThresh').value),
+        proactiveCheckinIntervalMins: parseInt(document.getElementById('cfgProactive').value, 10),
+        fallImmobilityTimeoutSec: parseInt(document.getElementById('cfgFallSec').value, 10),
+        wanderingRadiusMeters: parseFloat(document.getElementById('cfgWander').value)
+      });
+      document.getElementById('cfgStatus').textContent = 'Guardrails updated & broadcast via WebSocket!';
+      loadAll();
+    }
+
+    async function ackAlert(id) {
+      await api(`/api/v1/patients/${PATIENT_ID}/alerts/${id}/acknowledge`, 'POST');
+      loadAll();
+    }
+
+    async function triggerRemoteSos() {
+      await api(`/api/v1/patients/${PATIENT_ID}/emergency/sos`, 'POST', {
+        triggerSource: 'CAREGIVER_REMOTE', peakGImpact: 0.0, latitude: 26.846723, longitude: 80.946198, extraNote: 'Remote alarm from Caregiver Super-App'
+      });
+      loadAll();
+    }
+
+    function connectWs() {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const ws = new WebSocket(`${proto}://${location.host}/ws/caregiver/${PATIENT_ID}`);
+      ws.onopen = () => document.getElementById('wsBadge').textContent = 'WS Live';
+      ws.onmessage = () => loadAll();
+      ws.onclose = () => {
+        document.getElementById('wsBadge').textContent = 'WS Reconnecting...';
+        setTimeout(connectWs, 3000);
+      };
+    }
+
+    async function askMitraDemo() {
+      const q = document.getElementById('aiTestQuery').value.trim() || 'Hello Mitra';
+      const box = document.getElementById('aiTestReply');
+      box.style.display = 'block';
+      box.textContent = 'Thinking...';
+      const res = await api(`/api/v1/patients/${PATIENT_ID}/ai/chat`, 'POST', { query: q });
+      const note = res.safetySummary ? `<div class="muted" style="margin-top:4px;">${res.safetySummary}</div>` : '';
+      box.innerHTML = `<b>${res.engineUsed || 'LOCAL_CONTEXT_AGENT'}</b>: ${res.spokenReply || 'No reply'}${note}`;
+    }
+
+    checkChromeNano();
+    loadAll();
+    connectWs();
+  </script>
+
+  <!-- Firebase AI Logic Web Hybrid SDK (Gemini Nano 4 in Chrome + Gemini 2.5 Flash Cloud Fallback) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js";
+
+    try {
+      const firebaseConfig = window.MITRA_FIREBASE_WEB_CONFIG;
+      if (firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).includes('your_')) {
+        const app = initializeApp(firebaseConfig);
+        if (window.MITRA_RECAPTCHA_SITE_KEY) {
+          initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(window.MITRA_RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+        }
+        const ai = getAI(app, { backend: new GoogleAIBackend() });
+        window.mitraFirebaseAiModel = getGenerativeModel(ai, {
+          mode: InferenceMode.PREFER_ON_DEVICE,
+          inCloudParams: { model: "gemini-3.1-flash-lite-preview" }
+        });
+      }
+    } catch (e) {
+      // Key not set — uses Chrome window.ai / Spring Boot local grounded fallback
+    }
+  </script>
+</body>
+</html>
